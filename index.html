@@ -1,0 +1,399 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>六力城市幣 ‧ 計分榜</title>
+<style>
+  :root{
+    --green:#2C5F2D; --green2:#538135; --green3:#76A85B;
+    --gold:#BF8F00; --gold2:#F2C14E; --ink:#23311f; --paper:#F4F7EF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;}
+  body{background:#11240f;color:var(--ink);overflow:hidden;}
+
+  /* top bar */
+  #bar{position:fixed;top:0;left:0;right:0;height:46px;z-index:50;display:flex;align-items:center;
+       gap:8px;padding:0 12px;background:rgba(17,36,15,.92);backdrop-filter:blur(4px);}
+  #bar .title{color:#fff;font-weight:800;font-size:15px;letter-spacing:1px;opacity:.9}
+  #bar .spacer{flex:1}
+  .btn{border:none;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;cursor:pointer;
+       font-family:inherit;background:var(--gold2);color:#5a4500;transition:.15s;}
+  .btn:hover{filter:brightness(1.05)}
+  .btn.ghost{background:rgba(255,255,255,.14);color:#fff;}
+  .btn.sm{padding:6px 12px;font-size:13px}
+
+  /* ===== DISPLAY (9:16) ===== */
+  #display{position:fixed;inset:46px 0 0 0;display:flex;align-items:center;justify-content:center;
+           background:radial-gradient(120% 80% at 50% 0%,#1c3a16 0%,#11240f 70%);}
+  #stage{position:relative;height:100%;aspect-ratio:16/9;max-width:100%;
+         background:linear-gradient(170deg,#fbfdf6 0%,#eef5e3 100%);
+         box-shadow:0 0 60px rgba(0,0,0,.5);overflow:hidden;display:flex;flex-direction:column;}
+  /* u = 1% of stage height for proportional sizing */
+  #stage{--u:9.6px;}
+  .head{padding:calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*1.4);
+        background:linear-gradient(135deg,var(--green) 0%,var(--green2) 100%);color:#fff;text-align:center;
+        border-bottom:calc(var(--u)*.5) solid var(--gold2);}
+  .head h1{font-size:calc(var(--u)*4.4);font-weight:900;letter-spacing:2px;display:flex;align-items:center;justify-content:center;gap:.4em;}
+  .head .sub{font-size:calc(var(--u)*1.9);opacity:.92;margin-top:calc(var(--u)*.7);font-weight:600}
+  .coin{display:inline-flex;align-items:center;justify-content:center;
+        width:1.15em;height:1.15em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe07a,#e0a615 70%,#b9860c);
+        color:#7a5600;font-weight:900;border:.08em solid #fff3c4;box-shadow:inset 0 -.1em .2em rgba(0,0,0,.25);font-size:.8em;}
+
+  .body{flex:1;display:flex;gap:calc(var(--u)*2);padding:calc(var(--u)*2.4) calc(var(--u)*2.6);min-height:0;}
+  .board{flex:1.55;position:relative;}
+  .row{position:absolute;left:0;right:0;
+       display:flex;align-items:center;gap:calc(var(--u)*2);padding:0 calc(var(--u)*2.6) 0 calc(var(--u)*1.8);
+       border-radius:calc(var(--u)*2.2);background:#fff;border:calc(var(--u)*.3) solid #e3ecd6;
+       box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.4) rgba(60,80,40,.12);
+       transition:transform .7s cubic-bezier(.22,.9,.27,1),opacity .5s,box-shadow .3s;}
+  .row .rk{font-size:calc(var(--u)*6);font-weight:900;width:calc(var(--u)*9);text-align:center;line-height:1;flex:none}
+  .row .nm{flex:1;font-size:calc(var(--u)*4.4);font-weight:800;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .row .sc{font-size:calc(var(--u)*6);font-weight:900;color:var(--gold);display:flex;align-items:baseline;gap:.18em;flex:none}
+  .row .sc .unit{font-size:calc(var(--u)*2.2);font-weight:700;color:#9a8a55}
+  .row.r1{background:linear-gradient(135deg,#fff8e2,#ffeeb3);border-color:var(--gold2)}
+  .row.r2{background:linear-gradient(135deg,#f6f8fb,#e9eef5);border-color:#c3cfdd}
+  .row.r3{background:linear-gradient(135deg,#fbf1e8,#f3ddc6);border-color:#dcb892}
+  .row.r1 .rk,.row.r2 .rk,.row.r3 .rk{font-size:calc(var(--u)*6.6)}
+  .row .medal{font-size:calc(var(--u)*6.4)}
+
+  .others{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .others h3{font-size:calc(var(--u)*2.4);color:var(--green);font-weight:800;margin-bottom:calc(var(--u)*1.1);
+             border-left:calc(var(--u)*.9) solid var(--green2);padding-left:calc(var(--u)*1.2);flex:none}
+  .ogrid{flex:1;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:calc(var(--u)*1)}
+  .ocell{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*.6);
+         background:#fff;border:calc(var(--u)*.22) solid #e3ecd6;border-radius:calc(var(--u)*1.2);
+         padding:calc(var(--u)*.4) calc(var(--u)*1.3);font-size:calc(var(--u)*2.3);font-weight:700;min-height:0}
+  .ocell .on{color:#5c6b4e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .ocell .os{color:var(--gold);font-weight:900}
+
+  /* ===== ADMIN ===== */
+  #admin{position:fixed;inset:46px 0 0 0;background:#16301a;overflow:auto;display:none;padding:14px;}
+  #admin .wrap{max-width:760px;margin:0 auto;}
+  #admin .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  #admin .tools .lbl{color:#cfe0c0;font-size:13px;font-weight:700}
+  .stepset{display:flex;gap:6px;background:rgba(255,255,255,.07);padding:6px;border-radius:12px}
+  .stepset button{border:none;border-radius:8px;width:40px;height:34px;font-weight:800;cursor:pointer;font-family:inherit;font-size:14px}
+  .stepset button.minus{background:#e7a9a0;color:#5a1d16}
+  .stepset button.plus{background:#a9d8b0;color:#16401f}
+  .stepset button.active{outline:3px solid var(--gold2)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+  .gc{background:#fff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
+      box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .gc .top{display:flex;align-items:center;gap:8px}
+  .gc .gi{flex:none;width:30px;height:30px;border-radius:8px;background:var(--green2);color:#fff;font-weight:900;
+          display:flex;align-items:center;justify-content:center;font-size:14px}
+  .gc input.name{flex:1;border:1px solid #d7e0cb;border-radius:8px;padding:6px 8px;font-family:inherit;font-size:14px;font-weight:700;min-width:0}
+  .gc .scline{display:flex;align-items:center;gap:8px}
+  .gc input.score{width:84px;border:2px solid #e3ecd6;border-radius:8px;padding:6px;font-family:inherit;
+                  font-size:20px;font-weight:900;color:var(--gold);text-align:center}
+  .gc .qb{display:flex;gap:5px;flex:1;justify-content:flex-end}
+  .gc .qb button{border:none;border-radius:8px;height:34px;min-width:38px;font-weight:900;cursor:pointer;font-family:inherit;font-size:14px}
+  .gc .qb .dn{background:#f1d6d1;color:#7a241a}
+  .gc .qb .up{background:#d4ecd8;color:#15401f}
+  .rank-badge{margin-left:auto;font-size:12px;font-weight:800;color:#8aa178;background:#eef4e6;border-radius:6px;padding:2px 7px}
+  .hint{color:#9fb791;font-size:12px;margin-top:14px;line-height:1.7}
+  .danger{background:#caa;color:#3a1310}
+  @media(max-width:520px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <span class="title">🪙 六力城市幣 ‧ 計分系統</span>
+  <span class="spacer"></span>
+  <button class="btn ghost sm" id="fsBtn">⛶ 全螢幕</button>
+  <button class="btn" id="modeBtn">切換到 管理後台 ›</button>
+</div>
+
+<!-- ===== DISPLAY ===== -->
+<div id="display">
+  <div id="stage">
+    <div class="head">
+      <h1><span class="coin">$</span>六力城市幣 排行榜</h1>
+      <div class="sub">前五名 ‧ 城市幣最多者獲勝</div>
+    </div>
+    <div class="body">
+      <div class="board" id="board"></div>
+      <div class="others">
+        <h3>其他組別（6–18 名）</h3>
+        <div class="ogrid" id="ogrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADMIN ===== -->
+<div id="admin">
+  <div class="wrap">
+    <div class="tools">
+      <span class="lbl">快速加減點數：</span>
+      <div class="stepset" id="stepset">
+        <button class="minus" data-s="-10">-10</button>
+        <button class="minus" data-s="-5">-5</button>
+        <button class="minus" data-s="-1">-1</button>
+        <button class="plus active" data-s="1">+1</button>
+        <button class="plus" data-s="5">+5</button>
+        <button class="plus" data-s="10">+10</button>
+      </div>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn sm" id="exportBtn" style="background:#bfe3c4;color:#16401f">⬇ 匯出分數 (CSV)</button>
+      <button class="btn sm" id="importBtn" style="background:#cfe0f5;color:#16345e">⬆ 匯入分數</button>
+      <input type="file" id="importFile" accept=".csv,.txt,.json" style="display:none">
+      <button class="btn sm" id="undoBtn" style="background:#f3e3b0;color:#5a4500;display:none">↶ 復原上次重設</button>
+      <button class="btn sm danger" id="resetBtn">重設全部歸零</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="hint">
+      操作說明：點各組的 <b>＋／－</b> 會以上方選定的點數加減（目前可改 ±1/5/10）；也可直接在分數框輸入數字。<br>
+      即時連動：把本檔在<b>兩個視窗</b>開啟——一個切到「管理後台」放在你的電腦，另一個維持「展示模式」拖到投影幕，後台改分數，展示畫面會<b>即時更新</b>。分數會自動存檔（重新整理不會遺失）。
+    </div>
+  </div>
+</div>
+
+<script>
+const N=18, KEY='icope_coin_scores_v1', NAMEKEY='icope_coin_names_v1';
+const medals=['🥇','🥈','🥉'];
+let step=1;
+
+function defNames(){return Array.from({length:N},(_,i)=>'第 '+(i+1)+' 組');}
+function load(){
+  let s,nm;
+  try{s=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+  try{nm=JSON.parse(localStorage.getItem(NAMEKEY));}catch(e){}
+  if(!Array.isArray(s)||s.length!==N) s=Array(N).fill(0);
+  if(!Array.isArray(nm)||nm.length!==N) nm=defNames();
+  return {scores:s.map(x=>Number(x)||0),names:nm};
+}
+let {scores,names}=load();
+
+function save(broadcast=true){
+  localStorage.setItem(KEY,JSON.stringify(scores));
+  localStorage.setItem(NAMEKEY,JSON.stringify(names));
+  if(broadcast&&bc) bc.postMessage({scores,names});
+}
+
+/* ---- cross-window sync ---- */
+let bc=null;
+try{bc=new BroadcastChannel('icope-coin');}catch(e){}
+if(bc) bc.onmessage=e=>{ if(e.data){scores=e.data.scores;names=e.data.names; renderAll(false);} };
+window.addEventListener('storage',e=>{
+  if(e.key===KEY||e.key===NAMEKEY){ const d=load(); scores=d.scores; names=d.names; renderAll(false); }
+});
+
+/* ---- ranking ---- */
+function ranked(){
+  return scores.map((sc,i)=>({i,sc,name:names[i]}))
+    .sort((a,b)=> b.sc-a.sc || a.i-b.i);
+}
+
+/* ---- DISPLAY render with FLIP + count-up ---- */
+const board=document.getElementById('board');
+const ogrid=document.getElementById('ogrid');
+let rowEls={}; // id -> element
+
+function uVal(){return parseFloat(getComputedStyle(document.getElementById('stage')).getPropertyValue('--u'))||9.6;}
+function slotPx(){const bh=board.clientHeight||1;return bh/5;}            // height of one of 5 slots
+function rowHeightPx(){return slotPx()-uVal()*1.4;}                        // visible row height (with gap)
+function topPx(rank){return rank*slotPx()+uVal()*0.7;}
+
+function buildRow(id){
+  const el=document.createElement('div');
+  el.className='row';
+  el.innerHTML='<div class="rk"></div><div class="nm"></div><div class="sc"><span class="val">0</span><span class="unit">幣</span></div>';
+  el.dataset.shown='0';
+  board.appendChild(el);
+  rowEls[id]=el;
+  return el;
+}
+function animateVal(span,to){
+  const from=Number(span.dataset.v||0);
+  if(from===to){span.textContent=to;return;}
+  span.dataset.v=to;
+  const dur=500,t0=performance.now();
+  function tick(t){const p=Math.min(1,(t-t0)/dur);const v=Math.round(from+(to-from)*(1-Math.pow(1-p,3)));span.textContent=v;if(p<1)requestAnimationFrame(tick);else span.textContent=to;}
+  requestAnimationFrame(tick);
+}
+function renderDisplay(animate=true){
+  const r=ranked();
+  const top=r.slice(0,5);
+  const topIds=new Set(top.map(x=>x.i));
+  // remove rows no longer in top5
+  Object.keys(rowEls).forEach(id=>{
+    if(!topIds.has(Number(id))){const el=rowEls[id];el.style.opacity='0';el.style.transform='translateX(40px)';setTimeout(()=>{el.remove();},500);delete rowEls[id];}
+  });
+  top.forEach((g,rank)=>{
+    let el=rowEls[g.i]||buildRow(g.i);
+    el.className='row'+(rank<3?' r'+(rank+1):'');
+    el.querySelector('.rk').innerHTML = rank<3?('<span class="medal">'+medals[rank]+'</span>'):(rank+1);
+    el.querySelector('.nm').textContent=g.name;
+    animateVal(el.querySelector('.val'),g.sc);
+    el.style.height=rowHeightPx()+'px';
+    const y=topPx(rank);
+    if(el.dataset.shown==='0'){ el.style.transform='translateY('+y+'px) translateX(40px)'; el.style.opacity='0'; el.dataset.shown='1'; requestAnimationFrame(()=>{el.style.transform='translateY('+y+'px)';el.style.opacity='1';}); }
+    else { el.style.transform='translateY('+y+'px)'; el.style.opacity='1'; }
+  });
+  // others 6..18
+  ogrid.innerHTML='';
+  r.slice(5).forEach((g,k)=>{
+    const c=document.createElement('div');c.className='ocell';
+    c.innerHTML='<span class="on">'+(k+6)+'. '+escapeHtml(g.name)+'</span><span class="os">'+g.sc+'</span>';
+    ogrid.appendChild(c);
+  });
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---- ADMIN render ---- */
+const cards=document.getElementById('cards');
+function renderAdmin(){
+  const rank={}; ranked().forEach((g,idx)=>rank[g.i]=idx+1);
+  if(cards.children.length!==N){
+    cards.innerHTML='';
+    for(let i=0;i<N;i++){
+      const gc=document.createElement('div');gc.className='gc';
+      gc.innerHTML=
+        '<div class="top"><div class="gi">'+(i+1)+'</div>'+
+        '<input class="name" value="'+escapeHtml(names[i])+'" data-i="'+i+'">'+
+        '<span class="rank-badge" data-rk="'+i+'">—</span></div>'+
+        '<div class="scline"><input class="score" type="number" data-i="'+i+'" value="'+scores[i]+'">'+
+        '<div class="qb"><button class="dn" data-i="'+i+'">－</button><button class="up" data-i="'+i+'">＋</button></div></div>';
+      cards.appendChild(gc);
+    }
+    cards.querySelectorAll('input.name').forEach(inp=>inp.addEventListener('input',e=>{names[+e.target.dataset.i]=e.target.value;save();renderDisplay(false);updateBadges();}));
+    cards.querySelectorAll('input.score').forEach(inp=>inp.addEventListener('change',e=>{scores[+e.target.dataset.i]=Math.round(Number(e.target.value)||0);save();renderDisplay();renderAdminValues();}));
+    cards.querySelectorAll('.qb .up').forEach(b=>b.addEventListener('click',e=>bump(+e.target.dataset.i,Math.abs(step))));
+    cards.querySelectorAll('.qb .dn').forEach(b=>b.addEventListener('click',e=>bump(+e.target.dataset.i,-Math.abs(step))));
+  }
+  renderAdminValues();
+}
+function renderAdminValues(){
+  cards.querySelectorAll('input.score').forEach(inp=>{if(document.activeElement!==inp)inp.value=scores[+inp.dataset.i];});
+  updateBadges();
+}
+function updateBadges(){
+  const rank={}; ranked().forEach((g,idx)=>rank[g.i]=idx+1);
+  cards.querySelectorAll('.rank-badge').forEach(b=>{const i=+b.dataset.rk;b.textContent='第 '+rank[i]+' 名';});
+}
+function bump(i,d){scores[i]=Math.round(scores[i]+d);save();renderDisplay();renderAdminValues();}
+
+function renderAll(broadcastSave){renderDisplay();renderAdmin();if(broadcastSave)save();}
+
+/* ---- step selector ---- */
+document.getElementById('stepset').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  step=Math.abs(Number(b.dataset.s));
+  document.querySelectorAll('#stepset button').forEach(x=>x.classList.remove('active'));
+  // mark both +/- of this magnitude as active visually on the clicked one
+  b.classList.add('active');
+});
+
+/* ---- export CSV ---- */
+function pad(n){return String(n).padStart(2,'0');}
+function stamp(){const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());}
+function csvCell(s){return '"'+String(s).replace(/"/g,'""')+'"';}
+function exportCSV(){
+  let rows=['組別,組名,分數'];
+  for(let i=0;i<N;i++) rows.push((i+1)+','+csvCell(names[i])+','+scores[i]);
+  const blob=new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='六力城市幣_分數_'+stamp()+'.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+document.getElementById('exportBtn').addEventListener('click',exportCSV);
+
+/* ---- import CSV / JSON ---- */
+function parseCSV(text){
+  const out=[];let row=[],cur='',q=false;
+  for(let k=0;k<text.length;k++){const c=text[k];
+    if(q){ if(c==='"'){ if(text[k+1]==='"'){cur+='"';k++;} else q=false; } else cur+=c; }
+    else { if(c==='"')q=true; else if(c===','){row.push(cur);cur='';}
+      else if(c==='\n'){row.push(cur);out.push(row);row=[];cur='';}
+      else if(c==='\r'){} else cur+=c; } }
+  if(cur!==''||row.length){row.push(cur);out.push(row);}
+  return out;
+}
+function importText(text){
+  text=text.replace(/^﻿/,'').trim();
+  let ns=scores.slice(), nm=names.slice(), applied=0;
+  if(text[0]==='{'){ // JSON backup
+    try{const o=JSON.parse(text);
+      if(Array.isArray(o.scores)&&o.scores.length===N){ns=o.scores.map(x=>Math.round(Number(x)||0));applied=N;}
+      if(Array.isArray(o.names)&&o.names.length===N) nm=o.names.map(String);
+    }catch(e){alert('JSON 檔讀取失敗。');return;}
+  } else { // CSV: 組別,組名,分數 (有無表頭皆可，依組別編號對應)
+    const rows=parseCSV(text);
+    for(const r of rows){
+      if(r.length<2) continue;
+      const id=parseInt(String(r[0]).replace(/[^0-9]/g,''),10);
+      if(!(id>=1&&id<=N)) continue; // 跳過表頭或空列
+      // 欄位：[組別, 組名, 分數]；若只有兩欄則視為 [組別, 分數]
+      if(r.length>=3){ if(String(r[1]).trim()!=='') nm[id-1]=String(r[1]).trim(); ns[id-1]=Math.round(Number(String(r[2]).replace(/[^0-9.\-]/g,''))||0); }
+      else { ns[id-1]=Math.round(Number(String(r[1]).replace(/[^0-9.\-]/g,''))||0); }
+      applied++;
+    }
+  }
+  if(!applied){alert('沒有讀到有效資料。\nCSV 請用「組別,組名,分數」格式（組別為 1–18）。');return;}
+  backupNow();
+  scores=ns;names=nm;save();renderAll(false);
+  alert('已匯入 '+applied+' 組分數。');
+}
+document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{importText(String(rd.result));e.target.value='';};rd.readAsText(f);
+});
+
+/* ---- backup / undo (safety for accidental reset) ---- */
+const BKEY='icope_coin_backup_v1';
+function backupNow(){localStorage.setItem(BKEY,JSON.stringify({scores:scores.slice(),names:names.slice()}));refreshUndo();}
+function refreshUndo(){const has=!!localStorage.getItem(BKEY);document.getElementById('undoBtn').style.display=has?'':'none';}
+document.getElementById('undoBtn').addEventListener('click',()=>{
+  let b;try{b=JSON.parse(localStorage.getItem(BKEY));}catch(e){}
+  if(b&&Array.isArray(b.scores)){scores=b.scores.slice();names=b.names.slice();save();renderAll(false);alert('已復原到上次重設／匯入前的分數。');}
+});
+
+/* ---- reset (auto-backup first) ---- */
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if(confirm('確定要把全部 18 組分數歸零嗎？（組名保留）\n＊歸零前會自動備份，可用「復原上次重設」還原。')){
+    backupNow();scores=Array(N).fill(0);save();renderAll(false);
+  }
+});
+
+/* ---- mode toggle ---- */
+let mode='display';
+const dEl=document.getElementById('display'),aEl=document.getElementById('admin'),mBtn=document.getElementById('modeBtn');
+function setMode(m){
+  mode=m;
+  if(m==='display'){dEl.style.display='flex';aEl.style.display='none';mBtn.textContent='切換到 管理後台 ›';fit();renderDisplay(false);}
+  else{dEl.style.display='none';aEl.style.display='block';mBtn.textContent='‹ 回到 展示模式';renderAdmin();}
+}
+mBtn.addEventListener('click',()=>setMode(mode==='display'?'admin':'display'));
+
+/* fullscreen */
+document.getElementById('fsBtn').addEventListener('click',()=>{
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+  else document.exitFullscreen&&document.exitFullscreen();
+});
+
+/* ---- fit: set --u based on stage height ---- */
+function fit(){
+  const st=document.getElementById('stage');
+  if(!st)return;
+  const h=st.clientHeight;
+  st.style.setProperty('--u',(h/100)+'px');
+  const bh=document.getElementById('board').clientHeight;
+  renderDisplay(false);
+}
+window.addEventListener('resize',()=>{if(mode==='display')fit();});
+
+/* ---- init ---- */
+refreshUndo();
+setMode('display');
+fit();
+setTimeout(fit,60);
+renderDisplay(false);
+</script>
+</body>
+</html>
